@@ -17,7 +17,7 @@ Copy `.env.example` to `.env` and replace the password placeholder locally (perc
 
 PostgreSQL stores logins, catalog seat holds, and confirmed test orders. On first startup against a database, existing accounts in `users.json` are imported with the same IDs and salted password hashes. The file is not changed or used for login afterward. After verifying the import, remove or securely archive that plaintext file. Sign-up and login require `DATABASE_URL`.
 
-The local race demo still uses in-memory seats and JSON bookings. Existing JSON history remains readable but is not imported into PostgreSQL inventory. The main app uses an HTTP-only session cookie; PostgreSQL stores only the session token hash. Catalog booking actions and booking history require a signed-in account.
+The local race demo still uses in-memory seats and JSON bookings. Existing JSON history remains readable but is not imported into PostgreSQL inventory. The main app keeps the login token in the current tab's session storage and sends it in the Authorization header. PostgreSQL stores only the token hash. Refreshing the tab keeps the login, and independently opened tabs can sign in to separate accounts. Browsers may copy session storage when duplicating a tab or opening one with an opener. Catalog booking actions and booking history require a signed-in account.
 
 ## Deploy the school demo on Render
 

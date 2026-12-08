@@ -16,6 +16,7 @@ import { formatINR } from "./events";
 import { PublicDemo } from "./public-demo";
 import { RaceLab } from "./race-lab";
 import { AdminEvents, ListingRequest } from "./organizer";
+import { clearSession, sessionFetch } from "./session";
 
 function BookingCard({ booking }) {
   const bookedAt = new Date(booking.bookedAt);
@@ -51,7 +52,7 @@ function BookingsPage({ account }) {
     const controller = new AbortController();
     async function loadBookings() {
       try {
-        const response = await fetch(`/api/users/${encodeURIComponent(accountId)}/bookings`, {
+        const response = await sessionFetch(`/api/users/${encodeURIComponent(accountId)}/bookings`, {
           signal: controller.signal,
         });
         if (!response.headers.get("content-type")?.includes("application/json")) {
@@ -110,8 +111,11 @@ function App() {
 
   useEffect(() => {
     const request = new AbortController();
-    fetch("/api/session", { signal: request.signal }).then(async (response) => {
-      if (response.status === 401) return setAccount(null);
+    sessionFetch("/api/session", { signal: request.signal }).then(async (response) => {
+      if (response.status === 401) {
+        clearSession();
+        return setAccount(null);
+      }
       if (!response.ok) throw new Error("Could not check your login. Please refresh.");
       setAccount((await response.json()).user);
     }).catch((error) => {
@@ -136,8 +140,9 @@ function App() {
   if (screen === "bookings") return <BookingsPage account={account} />;
   return <Discover account={account} logout={async () => {
     try {
-      const response = await fetch("/api/logout", { method: "POST" });
+      const response = await sessionFetch("/api/logout", { method: "POST" });
       if (!response.ok) throw new Error("Sign-out failed. Please try again.");
+      clearSession();
       setAccount(null);
     } catch {
       window.alert("Sign-out failed. Please try again.");

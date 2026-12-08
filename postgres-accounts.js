@@ -7,10 +7,9 @@ const { Pool } = require("pg");
 const deriveKey = promisify(scrypt);
 const normalizeEmail = (email) => email.trim().toLowerCase();
 const profile = (row) => ({ id: Number(row.id), fullName: row.full_name, email: row.email });
-const sessionCookie = "seatlock_session";
 const lifetime = 60 * 60 * 24 * 7;
 const tokenHash = (token) => createHash("sha256").update(token).digest("hex");
-const requestToken = (req) => req.headers.cookie?.match(/(?:^|;\s*)seatlock_session=([a-f0-9]{64})(?:;|$)/)?.[1];
+const requestToken = (req) => req.headers.authorization?.match(/^Bearer ([a-f0-9]{64})$/i)?.[1];
 const isAdmin = (account) => Boolean(account && (process.env.SEATLOCK_ADMIN_IDS || "").split(",").map((id) => id.trim()).includes(String(account.id)));
 
 async function hashPassword(password) {
@@ -41,7 +40,6 @@ function installPostgresAccounts(app, usersFile, { hosted = false } = {}) {
     }
   };
   const validPassword = (value) => typeof value === "string" && value.length > 0 && value.length <= 1024;
-  const cookieOptions = { httpOnly: true, secure: hosted, sameSite: "lax", path: "/" };
 
   const authenticate = route(async (req, res, next) => {
     const token = requestToken(req);
@@ -63,7 +61,7 @@ function installPostgresAccounts(app, usersFile, { hosted = false } = {}) {
   app.post("/api/logout", route(async (req, res) => {
     const token = requestToken(req);
     if (token) await pool.query("DELETE FROM seatlock_sessions WHERE token_hash = $1", [tokenHash(token)]);
-    res.clearCookie(sessionCookie, cookieOptions).json({ success: true });
+    res.json({ success: true });
   }));
 
   app.post("/api/signup", route(async (req, res) => {
@@ -96,8 +94,7 @@ function installPostgresAccounts(app, usersFile, { hosted = false } = {}) {
     await pool.query("DELETE FROM seatlock_sessions WHERE expires_at <= now() OR token_hash = $1", [tokenHash(requestToken(req) || token)]);
     await pool.query("INSERT INTO seatlock_sessions VALUES ($1, $2, now() + $3::integer * interval '1 second')",
       [tokenHash(token), account.id, lifetime]);
-    res.cookie(sessionCookie, token, { ...cookieOptions, maxAge: lifetime * 1000 });
-    res.json({ success: true, message: "Login successful.", user: profile(account) });
+    res.set("Cache-Control", "no-store").json({ success: true, message: "Login successful.", user: profile(account), token });
   }));
 
   if (!pool) return null;

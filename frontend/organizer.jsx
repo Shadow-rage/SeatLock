@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { page } from "./navigation";
+import { sessionFetch } from "./session";
 
 async function request(path, method = "GET", body) {
-  const response = await fetch(path, {
+  const response = await sessionFetch(path, {
     method,
     ...(body && { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
   });

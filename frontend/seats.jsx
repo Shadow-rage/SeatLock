@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { page } from "./navigation";
 import { formatINR, seatPrice } from "./events";
+import { sessionFetch } from "./session";
 
 function tabIdentity(accountId) {
   const key = `seatlock-tab-${accountId}`;
@@ -76,7 +77,7 @@ export function Seats({ account, params }) {
     setPending(true);
     setMessage("");
     try {
-      const response = await fetch(api + path, {
+      const response = await sessionFetch(api + path, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ userId, ...body }),

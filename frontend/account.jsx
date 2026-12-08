@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { page } from "./navigation";
+import { saveSession, sessionFetch } from "./session";
 
 export function Account({ params }) {
   const signup = params.get("mode") === "signup";
@@ -15,7 +16,7 @@ export function Account({ params }) {
     setError("");
     try {
       const values = Object.fromEntries(new FormData(event.currentTarget));
-      const response = await fetch(signup ? "/api/signup" : "/api/login", {
+      const response = await sessionFetch(signup ? "/api/signup" : "/api/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(values),
@@ -26,6 +27,7 @@ export function Account({ params }) {
         location.assign(modeUrl("login"));
         return;
       }
+      saveSession(data.token);
       const destination = new URL(returnTo, location.origin);
       location.assign(destination.origin === location.origin ? destination.href : page());
     } catch (error) {
