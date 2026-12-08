@@ -68,7 +68,7 @@ export function Discover({ account, logout, demo = false }) {
           {demo && <a href={page("seats")}>Seat Map</a>}
         </nav>
         <div className="nav-account-actions">
-          {demo ? <span className="section-label">PUBLIC DEMO</span> : account ? <><span>{account.fullName}</span><button className="nav-button" onClick={logout}>Sign out</button></> : (
+          {demo ? <a className="nav-button" href="https://seatlock-school.onrender.com/?screen=account">Sign in →</a> : account ? <><span>{account.fullName}</span><button className="nav-button" onClick={logout}>Sign out</button></> : (
             <><a className="nav-signup" href={page("account", { mode: "signup" })}>Sign up</a><a className="nav-button" href={page("account")}>Sign in →</a></>
           )}
         </div>
